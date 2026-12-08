@@ -22,6 +22,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   final _amounts = <int, TextEditingController>{};
   final _essential = <int, bool>{};
   bool _loading = true;
+  bool _first = false; // chưa có ngân sách tháng này
   String? _error;
 
   int _n(TextEditingController? c) => int.tryParse(c?.text ?? '') ?? 0;
@@ -44,6 +45,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     }
     final total = budgets.where((x) => x['category_id'] == null).firstOrNull;
     _total.text = total == null ? '' : '${total['amount']}';
+    _first = total == null;
     if (mounted) setState(() => _loading = false);
   }
 
@@ -71,7 +73,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
     final text = Theme.of(context).textTheme;
     final total = _n(_total);
     return Scaffold(
-      appBar: AppBar(title: const Text('Ngân sách tháng')),
+      appBar: AppBar(
+        title: Text(_first ? 'Đặt ngân sách lần đầu' : 'Ngân sách tháng'),
+        actions: [if (_first) TextButton(onPressed: () => context.go('/'), child: const Text('Để sau'))],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [

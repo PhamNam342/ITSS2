@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../features/admin/admin_page.dart';
 import '../features/auth/login_page.dart';
 import '../features/bank/bank_page.dart';
+import '../features/budgets/budgets_page.dart';
 import '../features/community/community_page.dart';
 import '../features/community/new_post_page.dart';
 import '../features/community/post_page.dart';
@@ -21,7 +22,8 @@ final router = GoRouter(
   redirect: (context, state) {
     final atLogin = state.matchedLocation == '/login';
     if (auth.user == null) return atLogin ? null : '/login';
-    return atLogin ? '/' : null;
+    // Vừa đăng ký → đặt ngân sách lần đầu (bỏ qua được)
+    return atLogin ? (auth.isNew ? '/onboarding' : '/') : null;
   },
   routes: [
     GoRoute(
@@ -30,6 +32,10 @@ final router = GoRouter(
       // Route con: mở thẳng /transactions vẫn có nút quay về Dashboard
       routes: [
         GoRoute(path: 'onboarding', builder: (context, state) => const OnboardingPage()),
+        GoRoute(
+          path: 'budgets',
+          builder: (context, state) => BudgetsPage(focus: int.tryParse(state.uri.queryParameters['category'] ?? '')),
+        ),
         GoRoute(path: 'transactions', builder: (context, state) => const TransactionsPage()),
         GoRoute(
           path: 'settings',

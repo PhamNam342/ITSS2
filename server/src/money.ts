@@ -4,7 +4,7 @@ import { db } from "./db.ts";
 import { requireUser, type User } from "./auth.ts";
 import { emit } from "./events.ts";
 import {
-  TZ, computeSummary, daysLeft, monthOf, quickCheck, shouldSuggest, vnToday, weeklyReview, type BudgetRow,
+  TZ, computeSummary, daysInMonth, daysLeft, monthOf, quickCheck, shouldSuggest, vnToday, weeklyReview, type BudgetRow,
 } from "./budget.ts";
 import { KEYWORDS, classify, learnPattern, type Rule } from "./classify.ts";
 
@@ -64,9 +64,10 @@ async function getSummary(u: User) {
       [u.id, u.exclude_topup, month],
     ),
     db.query(
-      `select coalesce(sum(t.amount), 0)::bigint as spent from transactions t
+      `select t.category_id, sum(t.amount)::bigint as spent from transactions t
        where t.user_id = $1 and t.direction = 'out' and ${TOPUP_FILTER}
-         and t.occurred_at >= date_trunc('week', now() at time zone '${TZ}') at time zone '${TZ}'`,
+         and t.occurred_at >= date_trunc('week', now() at time zone '${TZ}') at time zone '${TZ}'
+       group by t.category_id`,
       [u.id, u.exclude_topup],
     ),
     db.query(
@@ -75,10 +76,13 @@ async function getSummary(u: User) {
     ),
   ]);
   const spentMap = new Map<number | null, number>(spent.rows.map((r) => [r.category_id, r.spent]));
+  const weekMap = new Map<number | null, number>(week.rows.map((r) => [r.category_id, r.spent]));
+  const s = computeSummary(budgets.rows as BudgetRow[], spentMap, daysLeft(today, u.monthly_income_day),
+    { spent: weekMap, monthDays: daysInMonth(today.y, today.m) });
   return {
     month: monthOf(today),
-    ...computeSummary(budgets.rows as BudgetRow[], spentMap, daysLeft(today, u.monthly_income_day)),
-    spent_week: week.rows[0].spent as number,
+    ...s,
+    spent_week: s.week_spent,
     pending_count: pending.rows[0].n as number,
   };
 }
