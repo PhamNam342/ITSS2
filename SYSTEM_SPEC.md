@@ -647,6 +647,12 @@ safe_per_day      = max(0, remaining_month − essential_left) / days_left
 
 `essential_left` = tổng phần **còn lại** (không âm) của các nhóm có `is_essential = true`.
 
+**Xem theo tuần** (tổng và từng nhóm): `week_budget = ngân sách tháng × 7 / số ngày của tháng`, `week_remaining = min(week_budget − chi từ thứ Hai, remaining tháng)`.
+
+**Nhắc nhẹ** (`alert`, tổng và từng nhóm, theo số của tháng): `near` khi đã chi ≥ 80% hạn mức, `over` khi vượt. Dashboard hiện thẻ màu cam kèm nút "Điều chỉnh" → `/budgets`.
+
+**Chuyển ngân sách** giữa các nhóm: tổng tháng giữ nguyên; tối đa bằng phần chưa chi của nhóm nguồn (hoặc phần chưa chia). Lưu bằng `PUT /api/budgets`.
+
 ### 9.3 Đánh giá nhanh (Quick Check) – 課題①
 
 **Gợi ý mở** (server đẩy SSE `quick_check.suggested` sau khi có giao dịch mới) khi có bất kỳ điều kiện nào:
@@ -767,6 +773,7 @@ Chỉ hiển thị điểm tích cực, không chê:
 | S11 | `/settings` | Cài đặt | Hồ sơ, alias ẩn danh, chế độ Demo, loại topup, đăng xuất, xóa dữ liệu / tài khoản | `/api/me`, `DELETE /api/transactions` |
 | S12 | `/demo` | Bảng giả lập | Nút tạo nhanh giao dịch mẫu | `/api/demo/*` |
 | S13 | `/admin` | Kiểm duyệt | Danh sách báo cáo | `/api/admin/*` |
+| S14 | `/budgets` | Hạn mức từng nhóm | Sửa tổng và hạn mức, đánh dấu cần thiết, chuyển ngân sách giữa các nhóm | `/api/budgets`, `/api/summary` |
 
 **Responsive:** thiết kế mobile-first (360–430px), trên desktop giới hạn `maxWidth: 480` và căn giữa để demo trên máy chiếu vẫn giống app điện thoại.
 

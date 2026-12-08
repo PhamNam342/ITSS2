@@ -5,6 +5,7 @@ import 'api.dart';
 /// Trạng thái đăng nhập. go_router nghe thay đổi qua `refreshListenable`.
 class Auth extends ChangeNotifier {
   Map<String, dynamic>? user;
+  bool isNew = false; // vừa đăng ký trong phiên này → router đưa sang thiết lập ngân sách
 
   Future<void> load() async {
     try {
@@ -17,6 +18,7 @@ class Auth extends ChangeNotifier {
 
   Future<void> login(String email, String password) async {
     await api('POST', '/api/auth/login', {'email': email, 'password': password});
+    isNew = false;
     await load();
   }
 
@@ -26,6 +28,7 @@ class Auth extends ChangeNotifier {
       'password': password,
       if (displayName.isNotEmpty) 'display_name': displayName,
     });
+    isNew = true;
     await load();
   }
 

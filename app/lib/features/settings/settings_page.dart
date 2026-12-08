@@ -57,6 +57,12 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => context.go('/onboarding'),
               ),
               ListTile(
+                leading: const Icon(Icons.tune),
+                title: const Text('Hạn mức từng nhóm'),
+                subtitle: const Text('Sửa hạn mức, chuyển ngân sách giữa các nhóm'),
+                onTap: () => context.go('/budgets'),
+              ),
+              ListTile(
                 leading: const Icon(Icons.account_balance),
                 title: const Text('Liên kết ngân hàng'),
                 subtitle: const Text('Qua SePay (MB, BIDV, ACB…) hoặc email biên lai Vietcombank'),

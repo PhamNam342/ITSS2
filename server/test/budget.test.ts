@@ -86,3 +86,19 @@ test("computeSummary: an toàn mỗi ngày trừ phần cần thiết còn lại
   const over = computeSummary(budgets, new Map([[5, 3_500_000]]), 10);
   assert.equal(over.safe_per_day, 0);                            // vượt ngân sách → 0, không âm
 });
+
+test("computeSummary: còn lại theo tuần và mức nhắc sắp vượt / vượt", () => {
+  const budgets = [
+    { category_id: null, amount: 3_000_000, is_essential: false },
+    { category_id: 1, amount: 1_500_000, is_essential: true },
+    { category_id: 5, amount: 300_000, is_essential: false },
+    { category_id: 6, amount: 300_000, is_essential: false },
+  ];
+  const s = computeSummary(budgets, new Map([[1, 1_200_000], [5, 310_000], [6, 100_000], [8, 50_000]]), 10,
+    { spent: new Map([[1, 200_000]]), monthDays: 30 });
+  assert.deepEqual([s.week_budget, s.week_spent, s.week_remaining], [700_000, 200_000, 500_000]);
+  // nhóm 1: tuần 350k − 200k; nhóm 5 đã vượt cả tháng → tuần không thể "còn" tiền
+  assert.deepEqual(s.categories.map((c) => c.week_remaining), [150_000, -10_000, 70_000, -50_000]);
+  assert.deepEqual(s.categories.map((c) => c.alert), ["near", "over", null, null]); // đúng 80% là nhắc; chưa đặt thì không
+  assert.equal(s.alert, null);
+});

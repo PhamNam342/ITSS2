@@ -12,7 +12,7 @@ export function vnToday(now = new Date()): Ymd {
 /** "2026-11" */
 export const monthOf = (t: Ymd) => `${t.y}-${String(t.m).padStart(2, "0")}`;
 
-const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+export const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const dayNumber = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d) / 86_400_000;
 
 /** Số ngày từ hôm nay tới ngày nhận tiền kế tiếp, tối thiểu 1 (không bao giờ chia cho 0). */
@@ -123,23 +123,46 @@ export function shouldSuggest(
   return null;
 }
 
-/** spent: category_id → tổng chi trong tháng (đã loại topup nếu user bật). */
-export function computeSummary(budgets: BudgetRow[], spent: Map<number | null, number>, days: number) {
+/** Từ mức này (đã dùng / hạn mức) thì nhắc nhẹ "sắp chạm". */
+const NEAR = 0.8;
+
+/** "over" = đã vượt, "near" = sắp vượt, null = còn thoải mái hoặc chưa đặt hạn mức. */
+export const alertLevel = (budget: number, spent: number) =>
+  budget <= 0 ? null : spent > budget ? "over" : spent >= NEAR * budget ? "near" : null;
+
+/**
+ * spent: category_id → tổng chi trong tháng (đã loại topup nếu user bật).
+ * week: chi từ thứ Hai theo nhóm + số ngày của tháng. Hạn mức tuần = hạn mức tháng × 7 / số ngày (như 11.4),
+ * "còn lại tuần" không bao giờ nhiều hơn phần còn lại của tháng.
+ */
+export function computeSummary(
+  budgets: BudgetRow[], spent: Map<number | null, number>, days: number,
+  week: { spent: Map<number | null, number>; monthDays: number } = { spent: new Map(), monthDays: 30 },
+) {
+  const weekly = (monthAmount: number, weekSpent: number) => {
+    const budget = Math.floor((monthAmount * 7) / week.monthDays);
+    return { week_budget: budget, week_spent: weekSpent };
+  };
   const total = budgets.find((b) => b.category_id === null)?.amount ?? 0;
   const spentMonth = [...spent.values()].reduce((a, b) => a + b, 0);
   const ids = new Set<number>();
   for (const b of budgets) if (b.category_id !== null) ids.add(b.category_id);
-  for (const id of spent.keys()) if (id !== null) ids.add(id);
+  for (const id of [...spent.keys(), ...week.spent.keys()]) if (id !== null) ids.add(id);
   const categories = [...ids].sort((a, b) => a - b).map((id) => {
     const b = budgets.find((x) => x.category_id === id);
     const s = spent.get(id) ?? 0;
     const budget = b?.amount ?? 0;
-    return { category_id: id, budget, spent: s, remaining: budget - s, is_essential: b?.is_essential ?? false };
+    const w = weekly(budget, week.spent.get(id) ?? 0);
+    return {
+      category_id: id, budget, spent: s, remaining: budget - s, is_essential: b?.is_essential ?? false,
+      ...w, week_remaining: Math.min(w.week_budget - w.week_spent, budget - s), alert: alertLevel(budget, s),
+    };
   });
   const essentialLeft = categories
     .filter((c) => c.is_essential)
     .reduce((a, c) => a + Math.max(0, c.remaining), 0);
   const remaining = total - spentMonth;
+  const w = weekly(total, [...week.spent.values()].reduce((a, b) => a + b, 0));
   return {
     budget_total: total,
     spent_month: spentMonth,
@@ -147,6 +170,9 @@ export function computeSummary(budgets: BudgetRow[], spent: Map<number | null, n
     essential_left: essentialLeft,
     days_left: days,
     safe_per_day: Math.floor(Math.max(0, remaining - essentialLeft) / days),
+    ...w,
+    week_remaining: Math.min(w.week_budget - w.week_spent, remaining),
+    alert: alertLevel(total, spentMonth),
     categories,
   };
 }
