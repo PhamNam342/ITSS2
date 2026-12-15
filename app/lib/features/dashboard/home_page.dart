@@ -9,6 +9,7 @@ import '../../core/store.dart';
 import '../../core/theme.dart';
 import '../transactions/add_sheet.dart';
 import '../transactions/transactions_page.dart';
+import 'stats_section.dart';
 
 /// S3 Dashboard (spec 12)
 class HomePage extends StatefulWidget {
@@ -104,23 +105,35 @@ class _HomePageState extends State<HomePage> {
             Text(total == 0 ? 'Đã chi $period' : 'Còn lại $period', style: text.titleSmall),
             const SizedBox(height: 4),
             if (total == 0)
-              Text(vnd(spent), style: text.headlineMedium)
+              Text(vnd(spent), style: _bigNumber(text))
             else if (remaining >= 0)
-              Text(vnd(remaining), style: text.headlineMedium?.copyWith(color: good))
+              Text(vnd(remaining), style: _bigNumber(text)?.copyWith(color: good))
             else // spec 13: không hiện số âm đỏ
-              Text('Vượt ${vnd(remaining)} so với kế hoạch', style: text.titleLarge?.copyWith(color: attention)),
-            if (total > 0) Text('Đã chi ${vnd(spent)} / ${vnd(limit)}${_byWeek ? ' (từ thứ Hai)' : ''}'),
+              Text('Vượt ${vnd(remaining)} so với kế hoạch', style: text.headlineSmall?.copyWith(color: attention, fontWeight: FontWeight.w700)),
+            if (total > 0) ...[
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                value: limit > 0 ? min(1, spent / limit) : 1,
+                color: remaining < 0 ? attention : good,
+                backgroundColor: Colors.black12,
+                minHeight: 8,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              const SizedBox(height: 6),
+              Text('Đã chi ${vnd(spent)} / ${vnd(limit)}${_byWeek ? ' (từ thứ Hai)' : ''}'),
+            ],
           ]),
         ),
       ),
       ..._alerts(context, s),
       Row(children: [
-        Expanded(child: _stat(context, 'An toàn mỗi ngày', vnd(s['safe_per_day']), 'còn ${s['days_left']} ngày tới kỳ nhận tiền')),
+        Expanded(child: _stat(context, '🛟', 'An toàn mỗi ngày', vnd(s['safe_per_day']), 'còn ${s['days_left']} ngày tới kỳ nhận tiền')),
         Expanded(
             child: _byWeek
-                ? _stat(context, 'Tháng này đã chi', vnd(s['spent_month']), 'từ ngày 1')
-                : _stat(context, 'Tuần này đã chi', vnd(s['spent_week']), 'từ thứ Hai')),
+                ? _stat(context, '🗓️', 'Tháng này đã chi', vnd(s['spent_month']), 'từ ngày 1')
+                : _stat(context, '📆', 'Tuần này đã chi', vnd(s['spent_week']), 'từ thứ Hai')),
       ]),
+      StatsSection(byWeek: _byWeek),
       Card(
         child: ListTile(
           leading: const Text('🌱', style: TextStyle(fontSize: 24)),
@@ -136,6 +149,17 @@ class _HomePageState extends State<HomePage> {
           icon: const Text('🌿'),
           label: const Text('Mình vừa có khoản chi bất ngờ'),
           onPressed: () => context.go('/quick-check'),
+        ),
+      ),
+      Card(
+        color: Color.alphaBlend(primary.withValues(alpha: 0.10), Colors.white),
+        surfaceTintColor: Colors.transparent,
+        child: ListTile(
+          leading: const Text('🤝', style: TextStyle(fontSize: 28)),
+          title: const Text('Đồng cảnh ngộ'),
+          subtitle: const Text('Xem các bạn khác đã xoay xở thế nào khi chi tiêu chật'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.go('/community'),
         ),
       ),
       if (s['pending_count'] > 0)
@@ -170,12 +194,14 @@ class _HomePageState extends State<HomePage> {
     ];
   }
 
-  Widget _stat(BuildContext context, String label, String value, String sub) => Card(
+  TextStyle? _bigNumber(TextTheme t) => t.displaySmall?.copyWith(fontWeight: FontWeight.w700);
+
+  Widget _stat(BuildContext context, String icon, String label, String value, String sub) => Card(
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: Theme.of(context).textTheme.labelLarge),
-            Text(value, style: Theme.of(context).textTheme.titleLarge),
+            Text('$icon $label', style: Theme.of(context).textTheme.labelLarge),
+            Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
             Text(sub, style: Theme.of(context).textTheme.bodySmall),
           ]),
         ),
@@ -186,11 +212,24 @@ class _HomePageState extends State<HomePage> {
     Widget card(String title, String target) => Card(
           color: Color.alphaBlend(attention.withValues(alpha: 0.15), Colors.white),
           surfaceTintColor: Colors.transparent,
-          child: ListTile(
-            leading: const Text('🌿', style: TextStyle(fontSize: 24)),
-            title: Text(title),
-            trailing: TextButton(onPressed: () => context.go(target), child: const Text('Điều chỉnh')),
-          ),
+          child: Column(children: [
+            ListTile(
+              leading: const Text('🌿', style: TextStyle(fontSize: 24)),
+              title: Text(title),
+              trailing: TextButton(onPressed: () => context.go(target), child: const Text('Điều chỉnh')),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 8, bottom: 4),
+                child: TextButton.icon(
+                  icon: const Icon(Icons.forum_outlined, size: 18),
+                  label: const Text('Xem cách các bạn xoay xở'),
+                  onPressed: () => context.go('/community?difficulty_type=over_budget'),
+                ),
+              ),
+            ),
+          ]),
         );
     String message(String name, num left) => left < 0
         ? '$name hơi vượt dự kiến ${vnd(left)}'

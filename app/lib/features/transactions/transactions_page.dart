@@ -32,15 +32,19 @@ class TxTile extends StatelessWidget {
 
 /// S4 Lịch sử: lọc tuần/tháng/nhóm, sửa nhóm, ghi chú
 class TransactionsPage extends StatefulWidget {
-  const TransactionsPage({super.key});
+  const TransactionsPage({super.key, this.range, this.category});
+
+  /// Bộ lọc mở sẵn khi vào từ biểu đồ Dashboard: 'week' | 'month' | 'all'
+  final String? range;
+  final int? category;
 
   @override
   State<TransactionsPage> createState() => _TransactionsPageState();
 }
 
 class _TransactionsPageState extends State<TransactionsPage> {
-  String _range = 'month';
-  int? _category;
+  late String _range = const {'week', 'month', 'all'}.contains(widget.range) ? widget.range! : 'month';
+  late int? _category = widget.category;
   List<Json> _items = [];
   bool _hasMore = false;
   bool _loading = true;
