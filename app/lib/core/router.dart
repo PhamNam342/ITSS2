@@ -34,9 +34,19 @@ final router = GoRouter(
         GoRoute(path: 'onboarding', builder: (context, state) => const OnboardingPage()),
         GoRoute(
           path: 'budgets',
-          builder: (context, state) => BudgetsPage(focus: int.tryParse(state.uri.queryParameters['category'] ?? '')),
+          builder: (context, state) => BudgetsPage(
+            focus: int.tryParse(state.uri.queryParameters['category'] ?? ''),
+            fromCommunity: state.uri.queryParameters['from'] == 'community',
+          ),
         ),
-        GoRoute(path: 'transactions', builder: (context, state) => const TransactionsPage()),
+        GoRoute(
+          path: 'transactions',
+          builder: (context, state) => TransactionsPage(
+            key: ValueKey(state.uri.query), // đổi bộ lọc qua URL → dựng lại danh sách
+            range: state.uri.queryParameters['range'],
+            category: int.tryParse(state.uri.queryParameters['category'] ?? ''),
+          ),
+        ),
         GoRoute(
           path: 'settings',
           builder: (context, state) => const SettingsPage(),

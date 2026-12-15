@@ -12,8 +12,11 @@ import '../../core/theme.dart';
 /// S14 Hạn mức: sửa từng nhóm, chuyển ngân sách giữa các nhóm.
 /// [focus]: nhóm vừa được nhắc "sắp vượt" → mở sẵn bảng chuyển tiền vào nhóm đó.
 class BudgetsPage extends StatefulWidget {
-  const BudgetsPage({super.key, this.focus});
+  const BudgetsPage({super.key, this.focus, this.fromCommunity = false});
   final int? focus;
+
+  /// Vào từ nút "Áp dụng vào ngân sách" của một giải pháp cộng đồng → mở sẵn bảng điều chỉnh
+  final bool fromCommunity;
 
   @override
   State<BudgetsPage> createState() => _BudgetsPageState();
@@ -70,7 +73,11 @@ class _BudgetsPageState extends State<BudgetsPage> {
         _error = null;
       });
       final focus = widget.focus;
-      if (openFocus && focus != null && _total > 0 && store.category(focus) != null) _transfer(to: focus);
+      if (openFocus && focus != null && _total > 0 && store.category(focus) != null) {
+        _transfer(to: focus);
+      } else if (openFocus && widget.fromCommunity && _total > 0) {
+        _transfer();
+      }
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }
@@ -158,7 +165,31 @@ class _BudgetsPageState extends State<BudgetsPage> {
       ];
     }
     final free = _unallocated;
+    final sum = store.summary;
+    final num left = sum?['remaining_month'] ?? 0;
+    final text = Theme.of(context).textTheme;
     return [
+      if (widget.fromCommunity)
+        Card(
+          color: Color.alphaBlend(primary.withValues(alpha: 0.10), Colors.white),
+          surfaceTintColor: Colors.transparent,
+          child: const ListTile(
+            leading: Text('🤝', style: TextStyle(fontSize: 24)),
+            title: Text('Áp dụng giải pháp từ cộng đồng'),
+            subtitle: Text('Chuyển bớt hạn mức từ nhóm linh hoạt sang nhóm đang cần, rồi xem số tiền còn lại bên dưới.'),
+          ),
+        ),
+      if (sum != null)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(left >= 0 ? 'Tháng này còn' : 'Tháng này hơi vượt', style: text.titleSmall),
+              Text(vnd(left), style: text.displaySmall?.copyWith(fontWeight: FontWeight.w700, color: left >= 0 ? good : attention)),
+              Text('còn ${sum['days_left']} ngày tới kỳ nhận tiền · an toàn mỗi ngày ${vnd(sum['safe_per_day'])}'),
+            ]),
+          ),
+        ),
       Card(
         child: ListTile(
           title: Text('Tổng tháng ${vnd(_total)}'),

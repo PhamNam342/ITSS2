@@ -461,6 +461,7 @@ Tất cả nằm dưới `/api`, trao đổi JSON. Body phải là `application/
 | Tổng hợp | `GET /api/summary?period=week\|month` | 👤 | Còn lại, an toàn mỗi ngày, chi theo nhóm, số giao dịch chờ xác nhận nhóm (9.2) |
 | | `GET /api/quick-check` | 👤 | 3 con số + mức độ + các nhóm có thể điều chỉnh (9.3) |
 | | `GET /api/review/weekly` | 👤 | Tổng kết tuần trước, streak, huy hiệu (11.4) |
+| | `GET /api/stats?period=week\|month` | 👤 | Chi theo ngày + theo nhóm của kỳ này, so với cùng thời điểm kỳ trước (biểu đồ Dashboard; chạm nhóm → `/transactions?range=&category=`) |
 | Realtime | `GET /api/events` | 👤 | SSE: `transaction.created`, `quick_check.suggested`; ping 30 giây/lần |
 | Ngân hàng | `GET /api/bank-links` · `POST /api/bank-links` · `DELETE /api/bank-links/:id` | 👤 | Liên kết của mình; tạo liên kết trả key/địa chỉ đúng một lần (8) |
 | | `POST /api/webhooks/sepay` | 🔑 | Giao dịch ngân hàng từ SePay (7.1) |

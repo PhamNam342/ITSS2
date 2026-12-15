@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addDays, computeSummary, daysLeft, quickCheck, shouldSuggest, vnToday, weeklyReview } from "../src/budget.ts";
+import { addDays, buildStats, computeSummary, daysLeft, quickCheck, shouldSuggest, vnToday, weeklyReview } from "../src/budget.ts";
 
 test("weeklyReview: chỉ điểm tích cực, streak, huy hiệu", () => {
   const names = new Map([[1, "Ăn uống"], [5, "Mua sắm"]]);
@@ -101,4 +101,19 @@ test("computeSummary: còn lại theo tuần và mức nhắc sắp vượt / v�
   assert.deepEqual(s.categories.map((c) => c.week_remaining), [150_000, -10_000, 70_000, -50_000]);
   assert.deepEqual(s.categories.map((c) => c.alert), ["near", "over", null, null]); // đúng 80% là nhắc; chưa đặt thì không
   assert.equal(s.alert, null);
+});
+
+test("buildStats: theo ngày/nhóm, so với cùng thời điểm kỳ trước", () => {
+  // Tuần này bắt đầu thứ Hai 2026-12-14, hôm nay thứ Tư 16/12
+  const rows = [
+    { day: "2026-12-14", category_id: 1, spent: 50_000 }, { day: "2026-12-16", category_id: 5, spent: 100_000 },
+    { day: "2026-12-07", category_id: 1, spent: 80_000 }, { day: "2026-12-09", category_id: 1, spent: 20_000 },
+    { day: "2026-12-12", category_id: 5, spent: 900_000 }, // thứ Bảy tuần trước: chưa tới thời điểm so sánh
+  ];
+  const s = buildStats({ period: "week", start: "2026-12-14", prevStart: "2026-12-07", today: "2026-12-16", rows });
+  assert.deepEqual([s.total, s.prev_total, s.today_offset, s.days.length], [150_000, 100_000, 2, 7]);
+  assert.deepEqual(s.days.map((d) => d.spent), [50_000, 0, 100_000, 0, 0, 0, 0]);
+  assert.deepEqual(s.categories, [{ category_id: 5, spent: 100_000, prev: 0 }, { category_id: 1, spent: 50_000, prev: 100_000 }]);
+  const m = buildStats({ period: "month", start: "2026-12-01", prevStart: "2026-11-01", today: "2026-12-15", rows: [] });
+  assert.equal(m.days.length, 31);
 });

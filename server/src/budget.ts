@@ -113,6 +113,39 @@ export function weeklyReview(o: {
   };
 }
 
+export type StatRow = { day: string; category_id: number | null; spent: number };
+
+/**
+ * Thống kê cho biểu đồ Dashboard: chi theo ngày + theo nhóm của tuần/tháng này,
+ * so với CÙNG THỜI ĐIỂM kỳ trước (tuần này mới tới thứ Tư thì so với thứ Hai–thứ Tư tuần trước).
+ * start / prevStart: ngày đầu kỳ này / kỳ trước; today: hôm nay (giờ VN); rows: chi theo ngày × nhóm của cả hai kỳ.
+ */
+export function buildStats(o: { period: "week" | "month"; start: string; prevStart: string; today: string; rows: StatRow[] }) {
+  const diff = (a: string, b: string) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000);
+  const [y, m] = o.start.split("-").map(Number);
+  const length = o.period === "week" ? 7 : daysInMonth(y, m);
+  const todayOff = Math.min(length - 1, Math.max(0, diff(o.today, o.start)));
+  const perDay = new Array<number>(length).fill(0);
+  const cats = new Map<number | null, { spent: number; prev: number }>();
+  let total = 0, prevTotal = 0;
+  for (const r of o.rows) {
+    const cur = r.day >= o.start;
+    const off = diff(r.day, cur ? o.start : o.prevStart);
+    if (off < 0 || off > todayOff) continue; // ngoài khoảng so sánh (kỳ trước dài hơn / ngày chưa tới)
+    const c = cats.get(r.category_id) ?? { spent: 0, prev: 0 };
+    if (cur) { perDay[off] += r.spent; c.spent += r.spent; total += r.spent; }
+    else { c.prev += r.spent; prevTotal += r.spent; }
+    cats.set(r.category_id, c);
+  }
+  return {
+    period: o.period, start: o.start, today_offset: todayOff,
+    days: perDay.map((spent, i) => ({ date: addDays(o.start, i), spent })),
+    total, prev_total: prevTotal,
+    categories: [...cats].map(([category_id, c]) => ({ category_id, ...c })).filter((c) => c.spent > 0 || c.prev > 0)
+      .sort((a, b) => b.spent - a.spent),
+  };
+}
+
 /** Có nên gợi ý mở Đánh giá nhanh sau một khoản chi không (spec 9.3) */
 export function shouldSuggest(
   amount: number, s: Summary, avgOut: number | null, countOut: number, counted: boolean,

@@ -249,6 +249,12 @@ class _SolutionCardState extends State<SolutionCard> {
                   ),
                 ),
               ),
+            if (s['tag'] == 'adjust_plan')
+              FilledButton.tonalIcon(
+                icon: const Icon(Icons.tune, size: 18),
+                label: const Text('Áp dụng vào ngân sách'),
+                onPressed: () => context.go('/budgets?from=community'),
+              ),
             if ((s['worked_count'] as int) > 0)
               Text('${s['worked_count']} bạn thấy hiệu quả', style: Theme.of(context).textTheme.bodySmall),
           ]),
