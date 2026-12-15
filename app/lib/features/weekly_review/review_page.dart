@@ -46,11 +46,15 @@ class _ReviewPageState extends State<ReviewPage> {
                   child: Padding(padding: const EdgeInsets.all(14), child: Text(h, style: text.bodyLarge)),
                 ),
               const SizedBox(height: 8),
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                title: const Text('Đã chi tuần qua'),
-                subtitle: Text(r['prev_total_out'] > 0 ? 'tuần trước đó: ${vnd(r['prev_total_out'])}' : ''),
-                trailing: Text(vnd(r['total_out']), style: text.titleMedium),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Đã chi tuần qua', style: text.titleSmall),
+                    Text(vnd(r['total_out']), style: text.displaySmall?.copyWith(fontWeight: FontWeight.w700)),
+                    if (r['prev_total_out'] > 0) Text('tuần trước đó: ${vnd(r['prev_total_out'])}'),
+                  ]),
+                ),
               ),
               if (r['streak_weeks'] > 0)
                 ListTile(
