@@ -4,7 +4,7 @@ import { db } from "./db.ts";
 import { requireUser, type User } from "./auth.ts";
 import { emit } from "./events.ts";
 import {
-  TZ, computeSummary, daysInMonth, daysLeft, monthOf, quickCheck, shouldSuggest, vnToday, weeklyReview, type BudgetRow,
+  TZ, buildStats, computeSummary, daysInMonth, daysLeft, monthOf, quickCheck, shouldSuggest, vnToday, weeklyReview, type BudgetRow,
 } from "./budget.ts";
 import { KEYWORDS, classify, learnPattern, type Rule } from "./classify.ts";
 
@@ -296,6 +296,27 @@ export async function moneyRoutes(app: FastifyInstance) {
 
   // ===== Tổng hợp cho Dashboard (spec 9.2) =====
   app.get("/api/summary", async (req) => getSummary(req.user!));
+
+  // ===== Thống kê cho biểu đồ Dashboard: chi theo ngày / theo nhóm, so với kỳ trước =====
+  app.get<{ Querystring: { period: "week" | "month" } }>("/api/stats", {
+    schema: { querystring: { type: "object", properties: { period: { type: "string", enum: ["week", "month"], default: "week" } } } },
+  }, async (req) => {
+    const u = req.user!;
+    const unit = req.query.period; // đã qua enum → nhúng thẳng vào SQL an toàn
+    const P = `date_trunc('${unit}', now() at time zone '${TZ}')`;
+    const [b, rows] = await Promise.all([
+      db.query(`select ${P}::date::text as start, (${P} - interval '1 ${unit}')::date::text as prev, (now() at time zone '${TZ}')::date::text as today`),
+      db.query(
+        `select (t.occurred_at at time zone '${TZ}')::date::text as day, t.category_id, sum(t.amount)::bigint as spent
+         from transactions t
+         where t.user_id = $1 and t.direction = 'out' and ${TOPUP_FILTER}
+           and t.occurred_at >= (${P} - interval '1 ${unit}') at time zone '${TZ}'
+         group by 1, 2`,
+        [u.id, u.exclude_topup],
+      ),
+    ]);
+    return buildStats({ period: unit, start: b.rows[0].start, prevStart: b.rows[0].prev, today: b.rows[0].today, rows: rows.rows });
+  });
 
   // ===== Đánh giá nhanh (spec 9.3) =====
   app.get("/api/quick-check", async (req) => {
